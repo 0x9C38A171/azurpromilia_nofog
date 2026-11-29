@@ -1,5 +1,6 @@
 from std.ffi import external_call
 from lz4hc_lib import lz4_compress_best
+from std.sys import get_defined_int
 
 # ============================================================
 #  nofog.mojo  --  Azur Promilia (CN / com.manjuu.promilia)
@@ -1898,20 +1899,31 @@ def autopatch_file(bundle: String, key: List[UInt8], sb: List[UInt8], tab: List[
     log("file " + bundle + ": changed=" + int_to_str(st.changed) + " replaced=" + int_to_str(st.replaced) + " overflow=" + int_to_str(st.overflow) + " failed=" + int_to_str(st.failed) + " crc_ok=1")
     return st^
 
-def builtin_key() -> List[UInt8]:
-    # 混淆存储：只存与掩码异或后的字节；掩码运行时由公式生成，源码/二进制不含明文密钥
+def builtin_key(s: Int) -> List[UInt8]:
+    # 构建期由 -D M0..M15 注入“掩码异或后的字节”（由 .env 计算），源码不含密钥。
+    # 掩码写成 base*s/s（运行时=base），s 为运行时值 → 阻止编译期把真实密钥折叠成常量。
     var out = List[UInt8](length=16, fill=0)
-    out[0] = 32; out[1] = 67; out[2] = 248; out[3] = 131
-    out[4] = 253; out[5] = 137; out[6] = 96; out[7] = 16
-    out[8] = 97; out[9] = 108; out[10] = 73; out[11] = 241
-    out[12] = 144; out[13] = 224; out[14] = 194; out[15] = 60
-    for i in range(16):
-        out[i] = out[i] ^ UInt8((i * 0x1D + 0x5A) & 0xFF)
+    out[0] = UInt8(get_defined_int["M0"]()) ^ UInt8(((((0 * 0x1D + 0x5A) & 0xFF) * s) / s) & 0xFF)
+    out[1] = UInt8(get_defined_int["M1"]()) ^ UInt8(((((1 * 0x1D + 0x5A) & 0xFF) * s) / s) & 0xFF)
+    out[2] = UInt8(get_defined_int["M2"]()) ^ UInt8(((((2 * 0x1D + 0x5A) & 0xFF) * s) / s) & 0xFF)
+    out[3] = UInt8(get_defined_int["M3"]()) ^ UInt8(((((3 * 0x1D + 0x5A) & 0xFF) * s) / s) & 0xFF)
+    out[4] = UInt8(get_defined_int["M4"]()) ^ UInt8(((((4 * 0x1D + 0x5A) & 0xFF) * s) / s) & 0xFF)
+    out[5] = UInt8(get_defined_int["M5"]()) ^ UInt8(((((5 * 0x1D + 0x5A) & 0xFF) * s) / s) & 0xFF)
+    out[6] = UInt8(get_defined_int["M6"]()) ^ UInt8(((((6 * 0x1D + 0x5A) & 0xFF) * s) / s) & 0xFF)
+    out[7] = UInt8(get_defined_int["M7"]()) ^ UInt8(((((7 * 0x1D + 0x5A) & 0xFF) * s) / s) & 0xFF)
+    out[8] = UInt8(get_defined_int["M8"]()) ^ UInt8(((((8 * 0x1D + 0x5A) & 0xFF) * s) / s) & 0xFF)
+    out[9] = UInt8(get_defined_int["M9"]()) ^ UInt8(((((9 * 0x1D + 0x5A) & 0xFF) * s) / s) & 0xFF)
+    out[10] = UInt8(get_defined_int["M10"]()) ^ UInt8(((((10 * 0x1D + 0x5A) & 0xFF) * s) / s) & 0xFF)
+    out[11] = UInt8(get_defined_int["M11"]()) ^ UInt8(((((11 * 0x1D + 0x5A) & 0xFF) * s) / s) & 0xFF)
+    out[12] = UInt8(get_defined_int["M12"]()) ^ UInt8(((((12 * 0x1D + 0x5A) & 0xFF) * s) / s) & 0xFF)
+    out[13] = UInt8(get_defined_int["M13"]()) ^ UInt8(((((13 * 0x1D + 0x5A) & 0xFF) * s) / s) & 0xFF)
+    out[14] = UInt8(get_defined_int["M14"]()) ^ UInt8(((((14 * 0x1D + 0x5A) & 0xFF) * s) / s) & 0xFF)
+    out[15] = UInt8(get_defined_int["M15"]()) ^ UInt8(((((15 * 0x1D + 0x5A) & 0xFF) * s) / s) & 0xFF)
     return out^
 
 
 def run_autopatch(keyhex: String, rootdir: String) -> Int32:
-    var key = builtin_key()
+    var key = builtin_key(Int(rootdir.byte_length()) | 1)
     if keyhex.byte_length() == 32:
         var kh = hex_to_bytes(keyhex)
         if len(kh) == 16:

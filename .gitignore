@@ -13,3 +13,5 @@ __pycache__/
 *.pyc
 .DS_Store
 dist/
+.env
+src/key_generated.mojo

@@ -1,6 +1,6 @@
 # azurpromilia_nofog — 构建步骤（Just）
 # 依赖: just, pwsh, wslc(Windows 的 WSL 容器), python(UnityPy/pycryptodome/lz4), aarch64-linux-musl 工具链(见 toolchain/)
-# 说明: 多行 recipe 用 recipe shebang（Windows 下用 `#!pwsh -NoProfile`，避免 /usr/bin/env 不存在）
+# 密钥：构建时从 .env 的 AZUR_BUNDLE_KEY 读取，经 -D M0..M15 注入（源码/仓库不含密钥）
 set shell := ["pwsh", "-NoProfile", "-Command"]
 set windows-shell := ["pwsh", "-NoProfile", "-Command"]
 
@@ -11,12 +11,13 @@ default:
 build:
 	#!pwsh -NoProfile
 	$ErrorActionPreference = 'Stop'
+	$defs = (& python tools/gen_defs.py)
+	if ($LASTEXITCODE -ne 0 -or -not $defs) { throw 'gen_defs 失败：需在 .env 配置 AZUR_BUNDLE_KEY' }
 	$root = (Get-Location).Path
 	$img = 'glcr.b-data.ch/mojo/base:1.2.0'
-	if (-not (Test-Path 'toolchain/aarch64-linux-musl-cross/bin/aarch64-linux-musl-gcc')) {
-	    throw '缺少 toolchain/aarch64-linux-musl-cross（https://musl.cc/aarch64-linux-musl-cross.tgz）'
-	}
-	wslc run --rm -v "${root}:/work" -w /work $img bash -lc 'set -e; mojo build --target-triple aarch64-unknown-linux-gnu --target-cpu cortex-a72 --emit object -I src -o src/nofog.o src/nofog.mojo; toolchain/aarch64-linux-musl-cross/bin/aarch64-linux-musl-gcc -static -O2 -s -o src/nofog src/runner.c src/nofog.o; file src/nofog'
+	if (-not (Test-Path 'toolchain/aarch64-linux-musl-cross/bin/aarch64-linux-musl-gcc')) { throw '缺少 toolchain/aarch64-linux-musl-cross（https://musl.cc/aarch64-linux-musl-cross.tgz）' }
+	$bash = "set -e; mojo build --target-triple aarch64-unknown-linux-gnu --target-cpu cortex-a72 $defs --emit object -I src -o src/nofog.o src/nofog.mojo; toolchain/aarch64-linux-musl-cross/bin/aarch64-linux-musl-gcc -static -O2 -s -o src/nofog src/runner.c src/nofog.o; file src/nofog"
+	wslc run --rm -v "${root}:/work" -w /work $img bash -lc $bash
 	New-Item -ItemType Directory -Force module/bin | Out-Null
 	Copy-Item src/nofog module/bin/nofog -Force
 	Write-Host 'OK -> module/bin/nofog'
@@ -24,11 +25,14 @@ build:
 # x86 自测（容器内构建 x86 版并运行 selftest）
 selftest:
 	#!pwsh -NoProfile
+	$defs = (& python tools/gen_defs.py)
+	if ($LASTEXITCODE -ne 0 -or -not $defs) { throw 'gen_defs 失败：需在 .env 配置 AZUR_BUNDLE_KEY' }
 	$root = (Get-Location).Path
-	wslc run --rm -v "${root}:/work" -w /work glcr.b-data.ch/mojo/base:1.2.0 bash -lc 'set -e; mojo build --emit object -I src -o src/nofog.o src/nofog.mojo; gcc -O2 -o src/nofog_x86 src/runner.c src/nofog.o -lm -lpthread; ./src/nofog_x86 selftest'
+	$bash = "set -e; mojo build $defs --emit object -I src -o src/nofog.o src/nofog.mojo; gcc -O2 -o src/nofog_x86 src/runner.c src/nofog.o -lm -lpthread; ./src/nofog_x86 selftest"
+	wslc run --rm -v "${root}:/work" -w /work glcr.b-data.ch/mojo/base:1.2.0 bash -lc $bash
 
 # 打包模块 zip -> dist/nofog-cn-<version>.zip（排除内部备份目录）
-module version="1.0.1":
+module version="1.0.2":
 	#!pwsh -NoProfile
 	$ErrorActionPreference = 'Stop'
 	$rel = Join-Path $env:TEMP ('nofog_mod_' + [guid]::NewGuid())
@@ -39,7 +43,6 @@ module version="1.0.1":
 	Write-Host "OK -> $zip"
 
 # 生成预计算补丁包：just packs <srcdir> <outdir>
-#   逐个 .r 用 tools/patch_v2.py 打补丁，再用 tools/packtool.py 生成 .nfp（所需运行参数见 reference/）
 packs src out:
 	#!pwsh -NoProfile
 	$ErrorActionPreference = 'Stop'
