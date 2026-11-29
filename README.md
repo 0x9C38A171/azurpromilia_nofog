@@ -36,7 +36,7 @@ docs/       参数与字段说明
 见 `src/` 与 `module/bin/nofog`。核心用 Mojo 交叉编译为 aarch64 静态 ELF（`build.ps1` 使用 `wslc` + `glcr.b-data.ch/mojo/base:1.2.0` 与 `aarch64-linux-musl-gcc`）。
 
 ## 使用
-1. 自行获取本版本 **UnityCN 密钥**，写入 `/data/adb/nofog/key.hex`（32 位 hex）。
+1. 游戏完全退出后，用 KernelSU/Magisk 刷入本模块（或 `sh module/apply.sh`）即可应用。
 2. 生成补丁包：用 `tools/patch_v2.py`（基于 `reference/`）把每个目标包打成已改版，再用 `tools/packtool.py` 生成 `.nfp` 放入 `module/packs/`；`module/packs/VERSION` 写当前游戏资源版本号。
 3. 安装模块（KernelSU/Magisk 刷入）或 `sh module/apply.sh` 应用。
 4. 卸载模块或用 `/data/adb/nofog/backup/` 中的原版备份还原。
