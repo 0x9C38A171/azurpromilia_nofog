@@ -1,0 +1,6 @@
+id=nofog_azurpromilia_cn
+name=蓝色星原 国服 · 反人物虚化 (NoFog)
+version=v1.0.0
+versionCode=10000
+author=1cef00d (Mojo 交叉编译)
+description=国服 com.manjuu.promilia 反人物虚化。安装时由 Mojo 交叉编译的 aarch64 二进制应用预计算补丁包(packs/*.nfp)，仅 seek+write 等长字节、备份并校验整包 CRC32(失败回滚)，无需设备端解密/重压，也无需密钥。

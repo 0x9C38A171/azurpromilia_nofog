@@ -1,0 +1,14 @@
+# --- 大文件/敏感/生成物 不入库 ---
+debug/
+toolchain/
+*.nfp
+module/packs/*.nfp
+packs_v2bak/
+packs_goodbak/
+*.zip
+key.hex
+**/key.hex
+*.log
+__pycache__/
+*.pyc
+.DS_Store
