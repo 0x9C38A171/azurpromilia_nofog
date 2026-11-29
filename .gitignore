@@ -16,3 +16,6 @@ dist/
 .env
 src/key_generated.mojo
 module/packs/VERSION
+src/*.o
+src/nofog
+src/nofog_x86
