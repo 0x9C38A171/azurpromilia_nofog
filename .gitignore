@@ -20,3 +20,5 @@ src/*.o
 src/nofog
 src/nofog_x86
 toolchain.tgz
+.claude/
+agent/
