@@ -33,7 +33,7 @@ docs/       参数与字段说明
 ```
 
 ## 构建（aarch64 静态）
-见 `src/` 与 `module/bin/nofog`。核心用 Mojo 交叉编译为 aarch64 静态 ELF（`build.ps1` 使用 `wslc` + `glcr.b-data.ch/mojo/base:1.2.0` 与 `aarch64-linux-musl-gcc`）。
+见 `Justfile`：`just image` 构建含工具链的镜像（`Dockerfile`），`just build` 用该镜像编译 aarch64 静态 ELF（`wslc` + Mojo + `aarch64-linux-musl-gcc`）。
 
 ## 使用
 1. 游戏完全退出后，用 KernelSU/Magisk 刷入本模块（或 `sh module/apply.sh`）即可应用。
