@@ -19,3 +19,4 @@ module/packs/VERSION
 src/*.o
 src/nofog
 src/nofog_x86
+toolchain.tgz

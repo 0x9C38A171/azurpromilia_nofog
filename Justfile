@@ -7,6 +7,18 @@ set windows-shell := ["pwsh", "-NoProfile", "-Command"]
 default:
 	@just --list
 
+# 构建构建镜像（内含 mojo + aarch64-musl 工具链）。
+# 注意：wslc 的“构建阶段”容器无外网，故先用联网的 run 容器下载 tgz，再离线 build。
+image:
+	#!pwsh -NoProfile
+	$ErrorActionPreference = 'Stop'
+	$root = (Get-Location).Path
+	if (-not (Test-Path toolchain.tgz)) {
+	    wslc run --rm -v "${root}:/work" -w /work glcr.b-data.ch/mojo/base:1.2.0 bash -lc 'curl -fsSL https://musl.cc/aarch64-linux-musl-cross.tgz -o /work/toolchain.tgz'
+	}
+	wslc build -t nofog-build:1.2.0 .
+	Write-Host 'OK -> nofog-build:1.2.0'
+
 # 交叉编译 aarch64 静态二进制 -> module/bin/nofog
 build:
 	#!pwsh -NoProfile
@@ -14,14 +26,9 @@ build:
 	$defs = (& python tools/gen_defs.py)
 	if ($LASTEXITCODE -ne 0 -or -not $defs) { throw 'gen_defs 失败：需在 .env 配置 AZUR_BUNDLE_KEY' }
 	$root = (Get-Location).Path
-	$img = 'glcr.b-data.ch/mojo/base:1.2.0'
-	$extra = @()
-	if (-not (Test-Path 'toolchain/aarch64-linux-musl-cross/bin/aarch64-linux-musl-gcc')) {
-	    $ext = Join-Path (Split-Path $root -Parent) 'nofog/toolchain'
-	    if (Test-Path "$ext/aarch64-linux-musl-cross/bin/aarch64-linux-musl-gcc") { $extra = @('-v', "${ext}:/work/toolchain") } else { throw '缺少 aarch64-linux-musl 工具链（./toolchain 或 ../nofog/toolchain）' }
-	}
-	$bash = "set -e; mojo build --target-triple aarch64-unknown-linux-gnu --target-cpu cortex-a72 $defs --emit object -I src -o src/nofog.o src/nofog.mojo; toolchain/aarch64-linux-musl-cross/bin/aarch64-linux-musl-gcc -static -O2 -s -o src/nofog src/runner.c src/nofog.o; file src/nofog"
-	wslc run --rm -v "${root}:/work" @extra -w /work $img bash -lc $bash
+	$img = 'nofog-build:1.2.0'
+	$bash = "set -e; mojo build --target-triple aarch64-unknown-linux-gnu --target-cpu cortex-a72 $defs --emit object -I src -o src/nofog.o src/nofog.mojo; /opt/aarch64-linux-musl-cross/bin/aarch64-linux-musl-gcc -static -O2 -s -o src/nofog src/runner.c src/nofog.o; file src/nofog"
+	wslc run --rm -v "${root}:/work" -w /work $img bash -lc $bash
 	New-Item -ItemType Directory -Force module/bin | Out-Null
 	Copy-Item src/nofog module/bin/nofog -Force
 	Write-Host 'OK -> module/bin/nofog'

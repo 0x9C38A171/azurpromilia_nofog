@@ -1,0 +1,12 @@
+.git/
+debug/
+toolchain/
+dist/
+.env
+module/packs/*.nfp
+*.zip
+src/*.o
+src/nofog
+src/nofog_x86
+packs_v2bak/
+packs_goodbak/
