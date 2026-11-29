@@ -10,10 +10,7 @@ mkdir -p "$KEYDIR/backup" 2>/dev/null; chmod 0700 "$KEYDIR" 2>/dev/null
 say(){ if command -v ui_print >/dev/null 2>&1; then ui_print "$1"; else echo "$1"; fi; }
 [ -x "$BIN" ] || { say "! nofog 二进制缺失: $BIN"; return 1 2>/dev/null || exit 1; }
 
-KEY=""
-[ -f "$KEYDIR/key.hex" ] && KEY=$(tr -d ' \t\r\n' < "$KEYDIR/key.hex")
-case "$KEY" in *[!0-9a-fA-F]*) KEY="";; esac
-[ ${#KEY} -eq 32 ] || KEY=""
+# 密钥已内置于 nofog 二进制（autopatch 使用），无需外部 key 文件
 
 PKG=com.manjuu.promilia
 EXT=/storage/emulated/0/Android/data/$PKG/files/.res
@@ -58,8 +55,7 @@ if [ "$has_packs" = "1" ] && [ -n "$packver" ] && [ "$curver" = "$packver" ]; th
 else
   # ---- 版本不符 → 自己扫描并补丁 ----
   say "- 版本与缓存不符（或缓存缺失）→ 自动扫描并补丁（较慢，请确保游戏已退出）"
-  if [ -z "$KEY" ]; then say "! 需要 /data/adb/nofog/key.hex（32位hex）才能自动扫描补丁"; return 0 2>/dev/null || exit 0; fi
-  "$BIN" autopatch "$KEY" "$EXT/default_package/BundleFiles"
+  "$BIN" autopatch "$EXT/default_package/BundleFiles"
   rc=$?
   say "- nofog 完成(自动扫描) rc=$rc"
   return $rc 2>/dev/null || exit $rc

@@ -1898,10 +1898,26 @@ def autopatch_file(bundle: String, key: List[UInt8], sb: List[UInt8], tab: List[
     log("file " + bundle + ": changed=" + int_to_str(st.changed) + " replaced=" + int_to_str(st.replaced) + " overflow=" + int_to_str(st.overflow) + " failed=" + int_to_str(st.failed) + " crc_ok=1")
     return st^
 
+def builtin_key() -> List[UInt8]:
+    # 混淆存储：只存与掩码异或后的字节；掩码运行时由公式生成，源码/二进制不含明文密钥
+    var out = List[UInt8](length=16, fill=0)
+    out[0] = 32; out[1] = 67; out[2] = 248; out[3] = 131
+    out[4] = 253; out[5] = 137; out[6] = 96; out[7] = 16
+    out[8] = 97; out[9] = 108; out[10] = 73; out[11] = 241
+    out[12] = 144; out[13] = 224; out[14] = 194; out[15] = 60
+    for i in range(16):
+        out[i] = out[i] ^ UInt8((i * 0x1D + 0x5A) & 0xFF)
+    return out^
+
+
 def run_autopatch(keyhex: String, rootdir: String) -> Int32:
-    var key = hex_to_bytes(keyhex)
+    var key = builtin_key()
+    if keyhex.byte_length() == 32:
+        var kh = hex_to_bytes(keyhex)
+        if len(kh) == 16:
+            key = kh^
     if len(key) != 16:
-        log("ERR key must be 32 hex chars")
+        log("ERR key init failed")
         return 2
     var sb = aes_make_sbox()
     var tab = make_crc_table()

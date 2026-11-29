@@ -21,11 +21,6 @@ KEYDIR=/data/adb/nofog
 mkdir -p "$KEYDIR/backup" 2>/dev/null
 chmod 0700 "$KEYDIR" 2>/dev/null
 
-KEY=""
-[ -f "$KEYDIR/key.hex" ] && KEY=$(tr -d ' \t\r\n' < "$KEYDIR/key.hex")
-case "$KEY" in *[!0-9a-fA-F]*) KEY="";; esac
-[ ${#KEY} -eq 32 ] || KEY=""
-
 # 仅安装时打一次补丁；不做开机自动重打（资源包基本不变）
 rm -f "$KEYDIR/auto" 2>/dev/null
 

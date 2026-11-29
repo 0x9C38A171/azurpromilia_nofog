@@ -530,14 +530,17 @@ def dispatch(args: List[String]) -> Int32:
         return Int32(applypack(args[2], args[3]))
     elif cmd == String("applylist") and len(args) >= 3:
         return applylist(args[2])
-    elif cmd == String("autopatch") and len(args) >= 4:
-        return run_autopatch(args[2], args[3])
+    elif cmd == String("autopatch") and len(args) >= 3:
+        if len(args) >= 4:
+            return run_autopatch(args[2], args[3])
+        else:
+            return run_autopatch(String(""), args[2])
     else:
         log("usage:")
         log("  nofog selftest")
         log("  nofog applypack <bundle.r> <file.nfp>")
         log("  nofog applylist <manifest>")
-        log("  nofog autopatch <keyhex> <rootdir>")
+        log("  nofog autopatch <rootdir>")
         return 1
 
 @export("nofog_main")
